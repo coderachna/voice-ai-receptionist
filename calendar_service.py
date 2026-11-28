@@ -3,7 +3,9 @@
 Uses a service account. Share your Google Calendar with the service
 account's email ("Make changes to events") or every call will 404.
 """
+import base64
 import datetime as dt
+import json
 import os
 from zoneinfo import ZoneInfo
 
@@ -15,7 +17,7 @@ load_dotenv()
 
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
 TZ = ZoneInfo(os.getenv("BUSINESS_TIMEZONE", "Asia/Kolkata"))
-CALENDAR_ID = os.environ["GOOGLE_CALENDAR_ID"]
+CALENDAR_ID = os.getenv("GOOGLE_CALENDAR_ID", "")
 SLOT = dt.timedelta(minutes=int(os.getenv("SLOT_MINUTES", "30")))
 OPEN_HOUR = int(os.getenv("OPEN_HOUR", "10"))
 CLOSE_HOUR = int(os.getenv("CLOSE_HOUR", "19"))
@@ -34,9 +36,16 @@ def _svc():
     # Build the client once and reuse it; rebuilding per call adds latency.
     global _service
     if _service is None:
-        creds = service_account.Credentials.from_service_account_file(
-            os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "service_account.json"), scopes=SCOPES
-        )
+        b64 = os.getenv("GOOGLE_SERVICE_ACCOUNT_B64")
+        if b64:
+            # Cloud deployment: the key file is passed in as a secret (base64 text).
+            info = json.loads(base64.b64decode(b64))
+            creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+        else:
+            # On your laptop: read service_account.json from the project folder.
+            creds = service_account.Credentials.from_service_account_file(
+                os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "service_account.json"), scopes=SCOPES
+            )
         _service = build("calendar", "v3", credentials=creds, cache_discovery=False)
     return _service
 

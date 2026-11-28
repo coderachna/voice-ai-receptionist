@@ -1,0 +1,12 @@
+# Never send secrets or local junk to the build
+.env
+.env.*
+!.env.example
+secrets.env
+service_account.json
+venv/
+__pycache__/
+.git/
+*.mp3
+messages.csv
+docs/
