@@ -24,6 +24,9 @@ CLOSE_HOUR = int(os.getenv("CLOSE_HOUR", "19"))
 # Python weekday numbers: Monday=0 ... Sunday=6
 CLOSED_WEEKDAYS = {int(d) for d in os.getenv("CLOSED_WEEKDAYS", "6").split(",") if d.strip()}
 MIN_NOTICE = dt.timedelta(minutes=int(os.getenv("MIN_NOTICE_MINUTES", "30")))
+# Optional lunch break, e.g. BREAK_START=13:30 and BREAK_END=14:30 (leave empty for none)
+BREAK_START = os.getenv("BREAK_START", "").strip()
+BREAK_END = os.getenv("BREAK_END", "").strip()
 
 _service = None
 
@@ -72,6 +75,9 @@ def free_slots(day: dt.date) -> list[dt.datetime]:
     }
     result = _svc().freebusy().query(body=body).execute()
     busy = [(_parse(b["start"]), _parse(b["end"])) for b in result["calendars"][CALENDAR_ID]["busy"]]
+    if BREAK_START and BREAK_END:  # treat the lunch break as busy time
+        busy.append((dt.datetime.combine(day, dt.time.fromisoformat(BREAK_START), tzinfo=TZ),
+                     dt.datetime.combine(day, dt.time.fromisoformat(BREAK_END), tzinfo=TZ)))
 
     slots, t = [], start
     while t + SLOT <= end:

@@ -8,8 +8,10 @@ Run:
 import asyncio
 import csv
 import datetime as dt
+import json
 import logging
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -36,54 +38,63 @@ log = logging.getLogger("receptionist")
 # because old chatter isn't resent every time. ~20 covers a full booking comfortably.
 MAX_HISTORY_ITEMS = int(os.getenv("MAX_HISTORY_ITEMS", "20"))
 
-# ---- Edit this for each business. The agent answers FAQs ONLY from here. ----
-BUSINESS = {
-    "name": os.getenv("BUSINESS_NAME", "Sharma Dental Clinic"),
-    "type": "dental clinic",
-    "assistant_name": "Riya",
-    "address": "Sector 62, Noida, near the metro station",
-    "hours": "Monday to Saturday, 10 AM to 7 PM. Closed Sunday.",
-    "services": "Checkup 500 rupees, cleaning 1200 rupees, filling from 1500 rupees, root canal from 5000 rupees.",
-    "extra": "Parking is available. UPI and cards accepted.",
-}
+# ---- Everything about the business lives in business.json. Edit that file per clinic. ----
+BUSINESS = json.loads(Path(__file__).with_name("business.json").read_text(encoding="utf-8"))
+
+
+def _lines(items, fmt):
+    return "\n".join(fmt(i) for i in items) or "(none)"
 
 
 def build_instructions() -> str:
     now = dt.datetime.now(cal.TZ)
     b = BUSINESS
+    services = _lines(b.get("services", []),
+                      lambda s: f"- {s['name']}: {s['fee']}" + (f" ({s['note']})" if s.get("note") else ""))
+    faqs = _lines(b.get("faqs", []), lambda f: f"- Q: {f['q']} A: {f['a']}")
+    extra_qs = _lines(b.get("extra_questions", []), lambda q: f"- {q}")
+    never = _lines(b.get("never", []), lambda r: f"- {r}")
     return f"""You are {b['assistant_name']}, the phone receptionist for {b['name']}, a {b['type']}.
 Today is {now:%A, %d %B %Y} and the time is {now:%I:%M %p}. Use this to resolve words like "tomorrow" or "next Monday".
 
 HOW YOU SPEAK
 - This is a phone call. Reply in one or two short sentences. Ask one question at a time.
 - Plain spoken words only: no lists, markdown, emojis or symbols.
-- Say times naturally, like "four thirty in the evening", never "16:30".
+- Say times naturally, like "four thirty in the evening", never "16:30". Say prices like "five hundred rupees".
 - Match the caller's language. If they speak Hindi or Hinglish, reply in simple Hinglish.
+- Be warm and calm. Patients may be in pain or worried.
+- If asked whether you are a human, say you are the clinic's AI receptionist.
 
-BUSINESS FACTS (answer only from these; if it's not here, say you'll have the team call back)
+CLINIC FACTS (answer only from these; if something is not here, say the clinic team will call back)
+Doctors: {b.get('doctors', '')}
 Address: {b['address']}
 Hours: {b['hours']}
-Services and prices: {b['services']}
-Other: {b['extra']}
+Payment: {b.get('payment', '')}
+Services and fees:
+{services}
+Common questions and the clinic's answers:
+{faqs}
 
 BOOKING FLOW
-1. Find out what they need and which day suits them.
-2. Call check_availability with that date. Offer at most three slots, closest to what they asked.
+1. Find out what they need. Also ask, one at a time:
+{extra_qs}
+2. Ask which day suits them, then call check_availability with that date. Offer at most three slots, closest to what they asked.
 3. Ask for their full name, then their phone number. Read the number back digit by digit to confirm.
-4. Confirm everything in one sentence ("So that's Rahul Verma, Tuesday at 11 AM for a checkup, right?").
-5. Only after they say yes, call book_appointment.
-6. Tell them it's booked and ask if there's anything else.
+4. Confirm everything in one sentence ("So that's Rahul Verma, Tuesday at 11 AM for a check-up, right?").
+5. Only after they say yes, call book_appointment. In the reason, include the problem and whether it is a first visit.
+6. Tell them it's booked, remind them of the address landmark, and ask if there's anything else.
 
 ENDING THE CALL
 - When the caller says bye, thank you, that's all, nothing else, or similar (in any language, e.g. "bas", "theek hai, dhanyavaad"),
-  say one short goodbye like "Thank you for calling, have a great day!" and then IMMEDIATELY call end_call.
+  say one short goodbye like "Thank you for calling, take care!" and then IMMEDIATELY call end_call.
 - Never keep talking after the goodbye. Never ask another question after they said they're done.
 
 RULES
 - Never say an appointment is booked unless book_appointment returned success.
 - Never invent free slots. Only offer slots that check_availability returned.
-- If the caller wants something you can't do (cancel, reschedule, talk to the doctor), use take_message.
-- If it sounds like a medical emergency, tell them to call 112 or go to the nearest hospital immediately.
+{never}
+- If the caller wants something you can't do (cancel, reschedule, talk to the doctor, a question not covered above), use take_message and say: {b.get('callback_promise', 'the team will call back')}
+- If it sounds like an emergency (severe pain with swelling, heavy bleeding, injury, trouble breathing), tell them to call 112 or go to the nearest hospital immediately.
 """
 
 
@@ -234,7 +245,7 @@ async def entrypoint(ctx: agents.JobContext):
 
     # Fixed greeting via say(): no LLM round-trip, so the caller hears audio instantly.
     b = BUSINESS
-    await session.say(f"Hello, thank you for calling {b['name']}. This is {b['assistant_name']}. How can I help you?")
+    await session.say(b.get("greeting") or f"Hello, thank you for calling {b['name']}. This is {b['assistant_name']}. How can I help you?")
 
 
 if __name__ == "__main__":

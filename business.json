@@ -1,0 +1,78 @@
+{
+  "_note": "Everything Riya knows about the business. To onboard a new clinic, edit only this file (and hours in .env), then run: lk agent deploy",
+  "name": "Sharma Dental Clinic",
+  "type": "dental clinic",
+  "assistant_name": "Riya",
+  "greeting": "Namaste, thank you for calling Sharma Dental Clinic. This is Riya. How can I help you today?",
+  "doctors": "Dr. Anil Sharma, dental surgeon, Monday to Saturday. Dr. Neha Sharma, orthodontist (braces), Tuesday, Thursday and Saturday.",
+  "address": "Shop 12, Sector 62 Market, Noida. Landmark: opposite the Sector 62 metro station.",
+  "hours": "Monday to Saturday, 10 AM to 7 PM, lunch break 1:30 to 2:30 PM. Closed on Sunday.",
+  "payment": "Cash, UPI and cards accepted. No insurance or cashless facility.",
+  "services": [
+    {
+      "name": "Consultation and check-up",
+      "fee": "500 rupees",
+      "note": "follow-up within 15 days is free"
+    },
+    {
+      "name": "Teeth cleaning and polishing",
+      "fee": "1,200 rupees"
+    },
+    {
+      "name": "Tooth filling",
+      "fee": "from 1,500 rupees",
+      "note": "final cost after check-up"
+    },
+    {
+      "name": "Root canal treatment",
+      "fee": "from 5,000 rupees",
+      "note": "needs a check-up first, usually 2 to 3 visits"
+    },
+    {
+      "name": "Tooth extraction",
+      "fee": "from 1,000 rupees",
+      "note": "needs a check-up first"
+    },
+    {
+      "name": "Teeth whitening",
+      "fee": "from 6,000 rupees"
+    },
+    {
+      "name": "Braces consultation",
+      "fee": "500 rupees",
+      "note": "only with Dr. Neha Sharma"
+    }
+  ],
+  "extra_questions": [
+    "Is this your first visit to the clinic, or have you visited before?",
+    "In a few words, what is the problem? For example tooth pain, cleaning, or braces."
+  ],
+  "faqs": [
+    {
+      "q": "Do you treat children?",
+      "a": "Yes, children of all ages are treated."
+    },
+    {
+      "q": "Can I come without an appointment?",
+      "a": "Walk-ins are welcome, but patients with appointments are seen first, so booking is better."
+    },
+    {
+      "q": "Is a root canal painful?",
+      "a": "It is done under local anaesthesia, so most patients feel little pain. The doctor will explain everything at the check-up."
+    },
+    {
+      "q": "Should I bring anything?",
+      "a": "Please bring any old dental reports or X-rays, if you have them."
+    },
+    {
+      "q": "Is there parking?",
+      "a": "Yes, parking is available in the Sector 62 market."
+    }
+  ],
+  "never": [
+    "Never give medical advice, a diagnosis, or medicine names. Offer a callback from the doctor instead.",
+    "Never promise a final price when the fee says 'from'. Say the doctor confirms it after the check-up.",
+    "Never cancel or move an existing appointment yourself. Take a message for the clinic team."
+  ],
+  "callback_promise": "The clinic team will call back within working hours, usually within 2 hours."
+}
