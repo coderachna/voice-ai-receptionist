@@ -2,8 +2,9 @@
 
 Run:
   python agent.py download-files   # once: turn-detector + VAD model weights
-  python agent.py console          # talk to it in your terminal
-  python agent.py dev              # connect to LiveKit Cloud (browser / phone)
+  lk agent console                 # talk to it in your terminal
+  lk agent dev                     # connect to LiveKit Cloud (browser / phone)
+  lk agent deploy                  # update the 24/7 cloud agent
 """
 import asyncio
 import csv
@@ -20,6 +21,7 @@ load_dotenv()
 from livekit import agents, api
 from livekit.agents import (
     Agent,
+    inference,
     AgentServer,
     AgentSession,
     RunContext,
@@ -28,7 +30,6 @@ from livekit.agents import (
     get_job_context,
 )
 from livekit.plugins import deepgram, elevenlabs, groq, silero
-from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 import calendar_service as cal
 
@@ -238,7 +239,7 @@ async def entrypoint(ctx: agents.JobContext):
         stt=deepgram.STT(model="nova-3", language=os.getenv("STT_LANGUAGE", "multi")),
         llm=build_llm(),
         tts=build_tts(),
-        turn_handling=TurnHandlingOptions(turn_detection=MultilingualModel()),
+        turn_handling=TurnHandlingOptions(turn_detection=inference.TurnDetector()),
     )
 
     await session.start(room=ctx.room, agent=Receptionist())
